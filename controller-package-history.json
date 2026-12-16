@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "repository": {
+    "name": "Omada Controller APT Repository",
+    "distribution": "stable",
+    "component": "main"
+  },
+  "packages": [
+    {
+      "package": "omadac",
+      "version": "6.2.14.11",
+      "architecture": "all",
+      "filename": "Omada_SDN_Controller_v6.2.14.11_linux_x64.deb",
+      "source": {
+        "url": "https://static.tp-link.com/upload/software/2026/202607/20260717/Omada_SDN_Controller_v6.2.14.11_linux_x64.deb",
+        "host": "static.tp-link.com"
+      },
+      "repository": {
+        "filename": "redirect/upload/software/2026/202607/20260717/Omada_SDN_Controller_v6.2.14.11_linux_x64.deb"
+      },
+      "integrity": {
+        "size": 290008096,
+        "sha256": "0c12765f53208a4c40ba882b86a6cd62190aa32c95f407991e1c227479c9e06f"
+      },
+      "metadata": {
+        "maintainer": "TP-Link Omada developers",
+        "description": "Omada Network Application\n TP-Link's Omada Network Application Software is the management software for TP-Link gateways, switches, EAPs, and OLTs. It allows users to easily manage hundreds of TP-Link devices across\n multiple sites with the controller in a single location. The ability to control, adjust, and visualize the entire network from any connected PC makes\n centralized business network management more efficient and cost-effective than ever before. The Omada Network Application Software integrates seamlessly with\n TP-Link devices to create cost-effective solutions with exceptional performance.\n For how to install the Omada Network Application on Linux, please refer to the FAQ: https://www.omadanetworks.com/en/support/faq/3272/\n If you are using the old controller and planning to upgrade to this version, please follow the Omada Network Application Upgrade Guide.\n Upgrade Guide: https://www.omadanetworks.com/en/omada-sdn/controller-upgrade",
+        "section": "java",
+        "priority": "optional",
+        "depends": "adduser, jsvc (>= 1.0.8), curl, mongodb-server (>= 3.0.0) | mongodb-10gen (>= 3.0.0) | mongodb-org-server (>= 3.0.0), mongodb-server (<< 8.1.0) | mongodb-10gen (<< 8.1.0) | mongodb-org-server (<< 8.1.0), java17-runtime | java17-runtime-headless | jdk-17",
+        "pre_depends": "debconf (>= 0.5) | debconf-2.0",
+        "conflicts": "omada, eap-controller, omadac-pro",
+        "provides": "eap-controller",
+        "replaces": "eap-controller",
+        "installed_size": 177610,
+        "homepage": "https://www.omadanetworks.com/en/omada/"
+      },
+      "added_at": "2026-12-16T02:07:46+00:00"
+    }
+  ]
+}
