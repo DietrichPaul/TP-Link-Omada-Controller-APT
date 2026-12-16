@@ -32,11 +32,12 @@ jobs:
 
       - name: Commit changes if any
         run: |
+          git add controller-package-history.json
+          
           if git diff --quiet -- controller-package-history.json; then
             echo "No package history updates found."
             exit 0
           fi
 
-          git add controller-package-history.json
           git commit -m "Update Omada Controller package history"
           git push
