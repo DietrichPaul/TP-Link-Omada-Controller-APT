@@ -6,6 +6,7 @@ set -Eeuo pipefail
 #
 # Environment:
 #   GPG_KEY_ID   GPG key ID or fingerprint used to sign the repository.
+#   GPG_PASSHRASE
 
 HISTORY_FILE="${1:-omada-controller-history.json}"
 OUTPUT_DIR="${2:-./repository}"
@@ -266,20 +267,18 @@ EOF
 echo
 echo "Signing repository metadata..."
 
-gpg \
-    --batch \
-    --yes \
-    --local-user "$GPG_KEY_ID" \
-    --digest-algo SHA256 \
-    --clearsign \
-    --output "$DIST_DIR/InRelease" \
-    "$RELEASE_FILE"
+gpg --batch --yes \
+        --pinentry-mode loopback \
+        --passphrase "${GPG_PASSPHRASE:-}" \
+        --local-user "$GPG_KEY_ID" \
+        --clearsign \
+        --output "$DIST_DIR/InRelease" \
+        "$RELEASE_FILE"
 
-gpg \
-    --batch \
-    --yes \
+gpg --batch --yes \
+    --pinentry-mode loopback \
+    --passphrase "${GPG_PASSPHRASE:-}" \
     --local-user "$GPG_KEY_ID" \
-    --digest-algo SHA256 \
     --armor \
     --detach-sign \
     --output "$DIST_DIR/Release.gpg" \
