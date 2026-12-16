@@ -1,0 +1,42 @@
+name: Update Omada Controller Package History
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-controller-package-history
+  cancel-in-progress: false
+
+jobs:
+  update-history:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Update package history
+        run: bash scripts/update_history.sh controller-package-history.json
+
+      - name: Commit changes if any
+        run: |
+          if git diff --quiet -- controller-package-history.json; then
+            echo "No package history updates found."
+            exit 0
+          fi
+
+          git add controller-package-history.json
+          git commit -m "Update Omada Controller package history"
+          git push
