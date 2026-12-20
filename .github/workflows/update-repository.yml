@@ -2,17 +2,14 @@ name: Update Omada APT Repository
 
 on:
   workflow_dispatch:
-
   push:
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 jobs:
-  build:
-    name: Update and build repository
+  build-and-deploy:
+    name: Build and deploy repository via FTP
     runs-on: ubuntu-latest
 
     steps:
@@ -29,7 +26,8 @@ jobs:
             jq \
             gnupg \
             gzip \
-            dpkg-dev
+            dpkg-dev \
+            lftp
 
       - name: Import GPG private key
         env:
@@ -48,21 +46,25 @@ jobs:
         run: |
           bash scripts/build_repository.sh controller-package-history.json ./repository
 
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./repository
+      - name: Upload repository via FTP
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_PORT: ${{ secrets.FTP_PORT }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
 
-  deploy:
-    name: Publish repository
-    needs: build
-    runs-on: ubuntu-latest
+          : "${FTP_HOST:?Missing FTP_HOST secret}"
+          : "${FTP_USERNAME:?Missing FTP_USERNAME secret}"
+          : "${FTP_PASSWORD:?Missing FTP_PASSWORD secret}"
+          FTP_PORT="${FTP_PORT:-21}"
 
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
+          set ftp:ssl-allow yes
+          set ftp:passive-mode on
+          set cmd:fail-exit yes
+          mkdir -p tplink_omada
+          mirror --reverse --verbose --delete --parallel=4 ./repository tplink_omada
+          bye
+          EOF

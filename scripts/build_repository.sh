@@ -5,8 +5,8 @@ set -Eeuo pipefail
 #   build_repository.sh <history.json> [output-directory]
 #
 # Environment:
-#   GPG_KEY_ID   GPG key ID or fingerprint used to sign the repository.
-#   GPG_PASSHRASE
+#   GPG_KEY_ID      GPG key ID or fingerprint used to sign the repository.
+#   GPG_PASSPHRASE  Optional passphrase for GPG key signing.
 
 HISTORY_FILE="${1:-omada-controller-history.json}"
 OUTPUT_DIR="${2:-./repository}"
@@ -53,8 +53,9 @@ LABEL=$(jq -r '.repository.label // .repository.name // "Omada Controller"' "$HI
 DIST_DIR="$OUTPUT_DIR/dists/$DISTRIBUTION"
 COMPONENT_DIR="$DIST_DIR/$COMPONENT"
 BINARY_DIR="$COMPONENT_DIR/binary-$ARCHITECTURE"
+POOL_DIR="$OUTPUT_DIR/pool/$COMPONENT"
 
-mkdir -p "$BINARY_DIR"
+mkdir -p "$BINARY_DIR" "$POOL_DIR"
 
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -66,6 +67,7 @@ PACKAGES_FILE="$BINARY_DIR/Packages"
 echo "Building APT repository..."
 echo "History:       $HISTORY_FILE"
 echo "Output:        $OUTPUT_DIR"
+echo "Pool:          $POOL_DIR"
 echo "Distribution:  $DISTRIBUTION"
 echo "Component:     $COMPONENT"
 echo "Architecture:  $ARCHITECTURE"
@@ -83,7 +85,7 @@ while IFS= read -r PACKAGE_JSON; do
     SIZE=$(jq -r '.integrity.size // empty' <<< "$PACKAGE_JSON")
     SHA256=$(jq -r '.integrity.sha256 // empty' <<< "$PACKAGE_JSON")
 
-    FILENAME=$(jq -r '.repository.filename // empty' <<< "$PACKAGE_JSON")
+    SOURCE_URL=$(jq -r '.source.url // empty' <<< "$PACKAGE_JSON")
 
     if [[ -z "$PACKAGE" || -z "$VERSION" || -z "$PACKAGE_ARCH" ]]; then
         echo "Error: Package is missing required identity fields."
@@ -106,23 +108,41 @@ while IFS= read -r PACKAGE_JSON; do
         exit 1
     fi
 
-    # Filename must be a safe relative path.
-    if [[ -z "$FILENAME" ||
-          "$FILENAME" == /* ||
-          "$FILENAME" == *".."* ||
-          "$FILENAME" == *$'\n'* ]]; then
-        echo "Error: Invalid repository filename for $PACKAGE."
+    # Source URL must be a valid HTTP(S) target for the PHP redirect.
+    if [[ ! "$SOURCE_URL" =~ ^https?:// ]] || [[ "$SOURCE_URL" == *$'\n'* || "$SOURCE_URL" == *$'\r'* ]]; then
+        echo "Error: Invalid or missing source.url for $PACKAGE."
         exit 1
     fi
 
-    echo "Adding: $PACKAGE ($VERSION, $PACKAGE_ARCH)"
+    # Flat pool filename without deep upstream folder trees.
+    SAFE_PACKAGE=${PACKAGE//[^a-zA-Z0-9._-]/_}
+    SAFE_VERSION=${VERSION//[^a-zA-Z0-9._+-]/_}
+    SHORT_SHA=${SHA256:0:12}
+    PHP_FILENAME="pool/${COMPONENT}/${SAFE_PACKAGE}_${SAFE_VERSION}_${PACKAGE_ARCH}_${SHORT_SHA}.deb.php"
+    REDIRECT_FILE="$OUTPUT_DIR/$PHP_FILENAME"
+
+    PHP_ESCAPED_URL=${SOURCE_URL//\\/\\\\}
+    PHP_ESCAPED_URL=${PHP_ESCAPED_URL//\'/\\\'}
+
+    cat > "$REDIRECT_FILE" <<EOF
+<?php
+declare(strict_types=1);
+
+\$targetUrl = '${PHP_ESCAPED_URL}';
+
+header('Location: ' . \$targetUrl, true, 302);
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+exit;
+EOF
+
+    echo "Adding: $PACKAGE ($VERSION, $PACKAGE_ARCH) -> $PHP_FILENAME"
 
     # Required fields.
     {
         printf 'Package: %s\n' "$PACKAGE"
         printf 'Version: %s\n' "$VERSION"
         printf 'Architecture: %s\n' "$PACKAGE_ARCH"
-        printf 'Filename: %s\n' "$FILENAME"
+        printf 'Filename: %s\n' "$PHP_FILENAME"
         printf 'Size: %s\n' "$SIZE"
         printf 'SHA256: %s\n' "$SHA256"
     } >> "$PACKAGES_FILE"
@@ -268,12 +288,12 @@ echo
 echo "Signing repository metadata..."
 
 gpg --batch --yes \
-        --pinentry-mode loopback \
-        --passphrase "${GPG_PASSPHRASE:-}" \
-        --local-user "$GPG_KEY_ID" \
-        --clearsign \
-        --output "$DIST_DIR/InRelease" \
-        "$RELEASE_FILE"
+    --pinentry-mode loopback \
+    --passphrase "${GPG_PASSPHRASE:-}" \
+    --local-user "$GPG_KEY_ID" \
+    --clearsign \
+    --output "$DIST_DIR/InRelease" \
+    "$RELEASE_FILE"
 
 gpg --batch --yes \
     --pinentry-mode loopback \
@@ -290,4 +310,4 @@ echo "Packages: $PACKAGE_COUNT"
 echo "Output:   $OUTPUT_DIR"
 echo
 echo "Repository structure:"
-find "$OUTPUT_DIR/dists/$DISTRIBUTION" -type f | sort
+find "$OUTPUT_DIR" -type f | sort
