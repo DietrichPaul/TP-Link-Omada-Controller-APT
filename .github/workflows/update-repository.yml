@@ -54,17 +54,23 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           set -euo pipefail
-
+          
           : "${FTP_HOST:?Missing FTP_HOST secret}"
           : "${FTP_USERNAME:?Missing FTP_USERNAME secret}"
           : "${FTP_PASSWORD:?Missing FTP_PASSWORD secret}"
           FTP_PORT="${FTP_PORT:-21}"
-
-          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
+          
+          stdbuf -oL -eL lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
+          set net:timeout 15
+          set net:max-retries 2
+          set net:reconnect-interval-base 3
           set ftp:ssl-allow yes
+          set ftp:ssl-protect-data yes
           set ftp:passive-mode on
+          set mirror:use-pget-n 1
           set cmd:fail-exit yes
+          debug 3
           mkdir -p tplink_omada
-          mirror --reverse --verbose --delete --parallel=4 ./repository tplink_omada
+          mirror --reverse --verbose=3 --delete --parallel=1 ./repository tplink_omada
           bye
           EOF
