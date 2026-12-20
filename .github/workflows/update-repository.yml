@@ -47,7 +47,10 @@ jobs:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           set -euo pipefail
-          bash scripts/build_repository.sh controller-package-history.json ./repository
+
+          bash scripts/build_repository.sh \
+            controller-package-history.json \
+            ./repository
 
       - name: Upload repository via FTP
         env:
@@ -68,15 +71,16 @@ jobs:
           set net:timeout 15
           set net:max-retries 2
           set net:reconnect-interval-base 3
+
           set ftp:ssl-allow yes
           set ftp:ssl-protect-data yes
           set ftp:passive-mode on
           set ftp:use-feat yes
+
           set ssl:verify-certificate no
           set mirror:use-pget-n 1
           set cmd:fail-exit yes
 
-          mkdir -p apt/tplink_omada
           mirror --reverse --delete --parallel=1 ./repository apt/tplink_omada
 
           bye
