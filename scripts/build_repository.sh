@@ -132,7 +132,7 @@ declare(strict_types=1);
 
 header('Referrer-Policy: no-referrer');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-header('Location: ' . $targetUrl, true, 303);
+header('Location: ' . \$targetUrl, true, 303);
 exit;
 EOF
 
