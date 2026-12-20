@@ -240,7 +240,69 @@ sudo apt update
 
 ## Example setup on Debian 13
 
-TODO
+This is an example of installing `omadac` from this APT repository, not a
+complete production-hardening guide. First complete the steps in
+[Install the repository](#install-the-repository), then update APT's package
+indexes:
+
+```bash
+sudo apt update
+```
+
+### Install Java and JSVC
+
+Install Debian's default JDK and JSVC. JSVC is required by the Omada package:
+
+```bash
+sudo apt install default-jdk jsvc
+java -version
+jsvc -version
+```
+
+The current package requires a Java 17 runtime or newer. Check the
+`java -version` output before proceeding. If the selected Java version is older
+than 17, the Omada package's APT dependencies will not be satisfied; use a
+supported newer Debian release or install a compatible Temurin runtime. Do not
+force-install the package while its Java dependency is unmet. TP-Link's
+current installation guide specifies Java 21 or later for Omada Controller
+6.4.0 and newer, so check the requirements for the controller version you
+intend to install.
+
+### Install MongoDB
+
+Omada requires **MongoDB**, not MariaDB. Follow
+[MongoDB's official Debian installation instructions](https://www.mongodb.com/docs/manual/administration/install-community-linux/?linux-method=pkg&linux-distro=debian#install)
+and TP-Link's [Omada Linux installation guide](https://support.omadanetworks.com/us/document/13088/)
+to select a MongoDB release supported by both Debian and your Omada Controller
+version.
+
+Check the package dependency before choosing a MongoDB release:
+[`controller-package-history.json`](controller-package-history.json) currently
+requires `mongodb-server`/`mongodb-org-server` version 3.0 or newer but below
+8.1.0. MongoDB 9.x therefore does not satisfy the current package dependency.
+MongoDB's version 8.0 Debian installation guide currently lists Debian 12
+(Bookworm), not Debian 13 (Trixie), as a supported platform. Do not assume the
+Bookworm repository is supported on Trixie; verify the current MongoDB
+platform support and Omada compatibility before proceeding.
+
+### Install Omada Controller
+
+Once the Java, JSVC, and compatible MongoDB prerequisites are installed, install
+the controller package from the configured APT repository:
+
+```bash
+sudo apt install omadac
+```
+
+APT will report an unsatisfied dependency if the available Java or MongoDB
+packages do not meet the requirements. Resolve the prerequisite/version
+mismatch rather than bypassing package dependency checks.
+
+Chromium is optional and may be needed for exporting reports, such as PDF
+reports. Consult TP-Link's installation guide for the Chromium versions
+compatible with the Omada Controller release you install. For controller
+upgrades, check that guide and the release-specific requirements again,
+including Java, MongoDB, and Chromium/report-export compatibility.
 
 ## Hosting and deployment infrastructure
 
