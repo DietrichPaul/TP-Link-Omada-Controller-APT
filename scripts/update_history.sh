@@ -31,11 +31,12 @@ curl -fsSL "$URL" |
     grep -oP 'href="\K[^"]+\.deb' |
     grep 'linux_x64' |
     grep 'SDN_Controller' |
-    sort -u > "$LINKS_FILE"
+    sort -u > "$LINKS_FILE" || true
 
 if [[ ! -s "$LINKS_FILE" ]]; then
-    echo "No matching packages found."
-    exit 1
+    echo "No SDN Controller packages found."
+    echo "Nothing to update. Keeping existing history."
+    exit 0
 fi
 
 # Initialize the history file if it does not exist.
