@@ -29,6 +29,20 @@ jobs:
             dpkg-dev \
             lftp
 
+      - name: Setup Cloudflare WARP (Dual-Stack / IPv6)
+        uses: viperadnan-git/setup-warp@v1
+        with:
+          mode: client
+          stack: dual
+          configure_docker: false
+
+      - name: Verify WARP & IPv6 connectivity
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 10 https://cloudflare.com/cdn-cgi/trace | tee /tmp/warp-trace.txt
+          grep -qE '^warp=(on|plus)' /tmp/warp-trace.txt
+          curl -6 -fsS --max-time 10 https://cloudflare.com/cdn-cgi/trace | grep -q '^ip='
+
       - name: Import GPG private key
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -54,19 +68,21 @@ jobs:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
           set -euo pipefail
-          
+
           : "${FTP_HOST:?Missing FTP_HOST secret}"
           : "${FTP_USERNAME:?Missing FTP_USERNAME secret}"
           : "${FTP_PASSWORD:?Missing FTP_PASSWORD secret}"
           FTP_PORT="${FTP_PORT:-21}"
-          
+
           stdbuf -oL -eL lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
           set net:timeout 15
           set net:max-retries 2
           set net:reconnect-interval-base 3
+          set net:internet-protocol inet6
           set ftp:ssl-allow yes
           set ftp:ssl-protect-data yes
           set ftp:passive-mode on
+          set ftp:use-feat yes
           set mirror:use-pget-n 1
           set cmd:fail-exit yes
           debug 3
