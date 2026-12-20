@@ -130,8 +130,9 @@ declare(strict_types=1);
 
 \$targetUrl = '${PHP_ESCAPED_URL}';
 
-header('Location: ' . \$targetUrl, true, 302);
+header('Referrer-Policy: no-referrer');
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Location: ' . $targetUrl, true, 303);
 exit;
 EOF
 
