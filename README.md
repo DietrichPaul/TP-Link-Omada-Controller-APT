@@ -271,7 +271,7 @@ intend to install.
 ### Install MongoDB
 
 Omada requires **MongoDB**, not MariaDB. Follow
-[MongoDB's official Debian installation instructions](https://www.mongodb.com/docs/manual/administration/install-community-linux/?linux-method=pkg&linux-distro=debian#install)
+[MongoDB's official Debian installation instructions](https://www.mongodb.com/docs/v8.0/tutorial/install-mongodb-on-debian/#install-mongodb-community-edition)
 and TP-Link's [Omada Linux installation guide](https://support.omadanetworks.com/us/document/13088/)
 to select a MongoDB release supported by both Debian and your Omada Controller
 version.
