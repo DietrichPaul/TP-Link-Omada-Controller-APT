@@ -78,11 +78,13 @@ jobs:
           set net:timeout 15
           set net:max-retries 2
           set net:reconnect-interval-base 3
-          set net:internet-protocol inet6
+          set dns:order "inet6 inet"
           set ftp:ssl-allow yes
           set ftp:ssl-protect-data yes
           set ftp:passive-mode on
           set ftp:use-feat yes
+          set ssl:verify-certificate yes
+          set ssl:expected-fingerprint "70:4C:F2:FA:F2:9D:FD:5F:18:2D:57:72:A4:78:FC:8C:B5:7F:4C:15"
           set mirror:use-pget-n 1
           set cmd:fail-exit yes
           debug 3
