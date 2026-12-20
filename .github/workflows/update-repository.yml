@@ -29,24 +29,12 @@ jobs:
             dpkg-dev \
             lftp
 
-      - name: Setup Cloudflare WARP (Dual-Stack / IPv6)
-        uses: viperadnan-git/setup-warp@v1
-        with:
-          mode: client
-          stack: dual
-          configure_docker: false
-
-      - name: Verify WARP & IPv6 connectivity
-        run: |
-          set -euo pipefail
-          curl -fsS --max-time 10 https://cloudflare.com/cdn-cgi/trace | tee /tmp/warp-trace.txt
-          grep -qE '^warp=(on|plus)' /tmp/warp-trace.txt
-          curl -6 -fsS --max-time 10 https://cloudflare.com/cdn-cgi/trace | grep -q '^ip='
-
       - name: Import GPG private key
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
+          set -euo pipefail
+
           mkdir -p ~/.gnupg
           chmod 700 ~/.gnupg
 
@@ -58,6 +46,7 @@ jobs:
           GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
+          set -euo pipefail
           bash scripts/build_repository.sh controller-package-history.json ./repository
 
       - name: Upload repository via FTP
@@ -72,9 +61,10 @@ jobs:
           : "${FTP_HOST:?Missing FTP_HOST secret}"
           : "${FTP_USERNAME:?Missing FTP_USERNAME secret}"
           : "${FTP_PASSWORD:?Missing FTP_PASSWORD secret}"
+
           FTP_PORT="${FTP_PORT:-21}"
 
-          stdbuf -oL -eL lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
+          lftp -u "$FTP_USERNAME","$FTP_PASSWORD" -p "$FTP_PORT" "$FTP_HOST" <<'EOF'
           set net:timeout 15
           set net:max-retries 2
           set net:reconnect-interval-base 3
@@ -85,10 +75,9 @@ jobs:
           set ssl:verify-certificate no
           set mirror:use-pget-n 1
           set cmd:fail-exit yes
-          debug 3
-          set cmd:fail-exit no
+
           mkdir -p apt/tplink_omada
-          set cmd:fail-exit yes
-          mirror --reverse --verbose=3 --delete --parallel=1 ./repository apt/tplink_omada
+          mirror --reverse --delete --parallel=1 ./repository apt/tplink_omada
+
           bye
           EOF
