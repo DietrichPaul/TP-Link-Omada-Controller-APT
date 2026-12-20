@@ -86,7 +86,9 @@ jobs:
           set mirror:use-pget-n 1
           set cmd:fail-exit yes
           debug 3
+          set cmd:fail-exit no
           mkdir -p tplink_omada
+          set cmd:fail-exit yes
           mirror --reverse --verbose=3 --delete --parallel=1 ./repository tplink_omada
           bye
           EOF
